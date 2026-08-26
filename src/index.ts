@@ -1,5 +1,5 @@
 import { CustomEditor, type ExtensionAPI, type ExtensionContext, type KeybindingsManager, type Theme } from "@mariozechner/pi-coding-agent";
-import type { EditorTheme, TUI } from "@mariozechner/pi-tui";
+import { truncateToWidth, visibleWidth, type EditorTheme, type TUI } from "@mariozechner/pi-tui";
 
 import { loadConfig } from "./config.js";
 import { AudioCapture } from "./audio.js";
@@ -12,11 +12,22 @@ const SPACE_TRIGGER_COUNT = 3;
 const SPACE_GAP_MS = 150;
 /** Time after last space to consider key released (ms) */
 const SPACE_RELEASE_MS = 200;
+const IDLE_LABEL = "voice: hold space";
+
+function injectRightLabel(line: string, width: number, label: string): string {
+  const labelWidth = visibleWidth(label);
+  if (width <= 0) return "";
+  if (labelWidth >= width) return truncateToWidth(label, width, "");
+
+  const left = truncateToWidth(line, width - labelWidth - 1, "");
+  return `${left} ${label}`;
+}
 
 export default function (pi: ExtensionAPI) {
   const config = loadConfig();
   let audioCapture: AudioCapture | null = null;
   let dictation: DictationSession | null = null;
+  let isTranscribing = false;
   let pvrecorderAvailable = true;
   let currentCtx: ExtensionContext | null = null;
 
@@ -63,6 +74,8 @@ export default function (pi: ExtensionAPI) {
           ctx.ui.setStatus("pi-transcribe", undefined);
           dictation = null;
         },
+        isDictating: () => Boolean(dictation?.isActive) || isTranscribing,
+        renderIdleLabel: () => ctx.ui.theme.fg("dim", IDLE_LABEL),
         pvrecorderAvailable,
       });
       return editor;
@@ -168,6 +181,7 @@ export default function (pi: ExtensionAPI) {
   async function stopDictation(ctx: ExtensionContext, editor?: DictationEditor) {
     if (!dictation?.isActive) return;
 
+    isTranscribing = true;
     ctx.ui.setStatus("pi-transcribe", "✨ Transcribing...");
     ctx.ui.setWidget("pi-transcribe", (_tui: TUI, theme: Theme) => ({
       render: () => [theme.fg("accent", "✨ Transcribing audio...")],
@@ -185,6 +199,7 @@ export default function (pi: ExtensionAPI) {
       ctx.ui.notify(`Transcription error: ${e.message}`, "error");
     }
 
+    isTranscribing = false;
     ctx.ui.setWidget("pi-transcribe", undefined);
     ctx.ui.setStatus("pi-transcribe", undefined);
     dictation = null;
@@ -211,6 +226,8 @@ class DictationEditor extends CustomEditor {
     onRecordingStart: () => void;
     onRecordingStop: () => void;
     onRecordingCancel?: () => void;
+    isDictating: () => boolean;
+    renderIdleLabel: () => string;
     pvrecorderAvailable: boolean;
   };
 
@@ -218,10 +235,20 @@ class DictationEditor extends CustomEditor {
     onRecordingStart: () => void;
     onRecordingStop: () => void;
     onRecordingCancel?: () => void;
+    isDictating: () => boolean;
+    renderIdleLabel: () => string;
     pvrecorderAvailable: boolean;
   }) {
     super(tui, theme, keybindings);
     this.callbacks = callbacks;
+  }
+
+  render(width: number): string[] {
+    const lines = super.render(width);
+    if (lines.length > 0 && !this.isRecording && !this.callbacks.isDictating()) {
+      lines[0] = injectRightLabel(lines[0]!, width, this.callbacks.renderIdleLabel());
+    }
+    return lines;
   }
 
   handleInput(data: string): void {
