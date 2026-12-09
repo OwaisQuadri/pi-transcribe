@@ -26,11 +26,14 @@ Pick one. Listed best → worst. The first one found is used automatically.
 
 | Engine | Install | Notes |
 |--------|---------|-------|
-| **parakeet-mlx** | `pipx install parakeet-mlx` | Best quality + fastest. Recommended. |
+| **mlx-audio** | `uv tool install mlx-audio` | Cohere Transcribe 2 Nano on MLX. Best quality. Recommended. |
+| **parakeet-mlx** | `pipx install parakeet-mlx` | Fast, slightly less accurate. |
 | **nano-parakeet** | `pipx install nano-parakeet` | Same model, PyTorch. Slightly slower on Mac. |
 | **mlx-whisper** | `pipx install mlx-whisper` | Whisper large-v3-turbo on MLX. |
 | **whisper** | `pipx install openai-whisper` | Original OpenAI Whisper. Slowest. |
 | **apple** | *(built-in)* | macOS Speech framework. Zero install, but requires Siri or Dictation enabled in System Settings. |
+
+The mlx-audio and parakeet-mlx order follows the [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) (v1.18.0): Cohere Transcribe 2 Nano averages 5.22% English word error rate, parakeet-tdt-0.6b-v3 averages 6.38%.
 
 ### Linux & Windows
 
@@ -71,6 +74,7 @@ Optional. Create `~/.pi/agent/pi-transcribe.json` to pin a specific engine:
 Backends with options use the object form:
 
 ```json
+{ "transcriber": { "type": "mlx-audio", "model": "CohereLabs/cohere-transcribe-2.0", "language": "auto" } }
 { "transcriber": { "type": "nano-parakeet", "device": "cpu" } }
 { "transcriber": { "type": "whisper-cpp", "modelPath": "/path/to/ggml-large-v3-turbo.bin" } }
 { "transcriber": { "type": "custom", "command": "my-transcriber", "args": ["--lang", "en"] } }
