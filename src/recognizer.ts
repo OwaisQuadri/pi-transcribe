@@ -105,6 +105,23 @@ interface Backend {
 }
 
 const BACKENDS: Record<string, Backend> = {
+  "mlx-audio": {
+    binary: "mlx_audio.stt.generate",
+    buildArgs(wavPath, outDir, config) {
+      // --output-path is a path prefix; the CLI appends ".txt"
+      return [
+        "--model", config.model || "CohereLabs/cohere-transcribe-2.0-nano",
+        "--audio", wavPath,
+        "--language", config.language || "en",
+        "--format", "txt",
+        "--output-path", path.join(outDir, path.parse(wavPath).name),
+      ];
+    },
+    async extractText(_stdout, outDir, stem) {
+      return readTxtOutput(outDir, stem);
+    },
+  },
+
   "parakeet-mlx": {
     binary: "parakeet-mlx",
     buildArgs(wavPath, outDir, config) {
@@ -270,7 +287,7 @@ async function ensureAppleBinary(): Promise<string | null> {
  */
 function getAutoDetectOrder(): string[] {
   if (isAppleSilicon()) {
-    return ["parakeet-mlx", "nano-parakeet", "mlx-whisper", "whisper", "apple"];
+    return ["mlx-audio", "parakeet-mlx", "nano-parakeet", "mlx-whisper", "whisper", "apple"];
   }
   if (process.platform === "darwin") {
     return ["nano-parakeet", "whisper", "apple"];
@@ -433,6 +450,7 @@ export class TranscriptionEngine {
 // ---------------------------------------------------------------------------
 
 const INSTALL_HINTS: Record<string, string> = {
+  "mlx-audio":     "uv tool install mlx-audio  (or: pipx install mlx-audio)",
   "parakeet-mlx":  "pipx install parakeet-mlx  (or: uv tool install parakeet-mlx)",
   "nano-parakeet": "pipx install nano-parakeet  (or: uv tool install nano-parakeet)",
   "mlx-whisper":   "pipx install mlx-whisper  (or: uv tool install mlx-whisper)",

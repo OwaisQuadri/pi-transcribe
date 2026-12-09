@@ -13,7 +13,7 @@ export interface TranscribeConfig {
  * Transcriber backend configuration.
  *
  * "auto" — Detects the best available backend for your platform:
- *   Apple Silicon: parakeet-mlx → nano-parakeet → mlx-whisper → whisper → apple
+ *   Apple Silicon: mlx-audio → parakeet-mlx → nano-parakeet → mlx-whisper → whisper → apple
  *   macOS Intel:   nano-parakeet → whisper → apple
  *   Linux/Windows: nano-parakeet → whisper
  *
@@ -21,6 +21,7 @@ export interface TranscribeConfig {
  */
 export type TranscriberConfig =
   | { type: "auto" }
+  | { type: "mlx-audio"; model?: string; language?: string }
   | { type: "parakeet-mlx"; model?: string }
   | { type: "nano-parakeet"; model?: string; device?: string }
   | { type: "mlx-whisper"; model?: string }
