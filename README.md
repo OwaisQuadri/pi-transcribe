@@ -33,6 +33,8 @@ Pick one. Listed best → worst. The first one found is used automatically.
 | **whisper** | `pipx install openai-whisper` | Original OpenAI Whisper. Slowest. |
 | **apple** | *(built-in)* | macOS Speech framework. Zero install, but requires Siri or Dictation enabled in System Settings. |
 
+The mlx-audio and parakeet-mlx order follows the [Open ASR Leaderboard](https://huggingface.co/spaces/hf-audio/open_asr_leaderboard) (v1.18.0): Cohere Transcribe 2 Nano averages 5.22% English word error rate, parakeet-tdt-0.6b-v3 averages 6.38%.
+
 ### Linux & Windows
 
 | Engine | Install | Notes |
@@ -72,7 +74,7 @@ Optional. Create `~/.pi/agent/pi-transcribe.json` to pin a specific engine:
 Backends with options use the object form:
 
 ```json
-{ "transcriber": { "type": "mlx-audio", "model": "CohereLabs/cohere-transcribe-2.0" } }
+{ "transcriber": { "type": "mlx-audio", "model": "CohereLabs/cohere-transcribe-2.0", "language": "auto" } }
 { "transcriber": { "type": "nano-parakeet", "device": "cpu" } }
 { "transcriber": { "type": "whisper-cpp", "modelPath": "/path/to/ggml-large-v3-turbo.bin" } }
 { "transcriber": { "type": "custom", "command": "my-transcriber", "args": ["--lang", "en"] } }
